@@ -1,0 +1,15 @@
+{
+    "train_file": "../../files/train_with_zero_scores.csv",
+    "id_column": "ID",
+    "use_scaled_predictions": true,
+    "test_label_column": "score",
+    "train_label_column": "score",
+    "test_file": "../../files/test_with_zero_scores.csv",
+    "trim_max": 6,
+    "exclude_zero_scores": false,
+    "trim_min": 1,
+    "model": "LinearRegression",
+    "experiment_id": "lr_include_zeros",
+    "features": "features.csv",
+    "description": "Using all features with an LinearRegression model."
+}

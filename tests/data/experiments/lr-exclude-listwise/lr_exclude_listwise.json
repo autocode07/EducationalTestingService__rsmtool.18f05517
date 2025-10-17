@@ -1,0 +1,16 @@
+{
+    "train_file": "../../files/train_with_non_numeric_and_candidate.csv",
+    "id_column": "ID",
+    "use_scaled_predictions": true,
+    "min_items_per_candidate": 5,
+    "test_label_column": "score",
+    "train_label_column": "sc1",
+    "test_file": "../../files/test_with_non_numeric_and_candidate.csv",
+    "trim_max": 6,
+    "features": "features.csv",
+    "candidate_column": "EXAMINEE_ID",
+    "trim_min": 1,
+    "model": "LinearRegression",
+    "experiment_id": "lr_exclude_listwise",
+    "description": "Using all features with an LinearRegression model and listwise exclusion of candidates with less than 5 responses."
+}

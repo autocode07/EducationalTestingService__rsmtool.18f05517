@@ -1,0 +1,14 @@
+{
+    "train_file": "../../files/train_with_large_feature_value.csv",
+    "id_column": "ID",
+    "use_scaled_predictions": true,
+    "test_label_column": "score",
+    "train_label_column": "score",
+    "test_file": "../../files/test_with_large_feature_value.csv",
+    "trim_max": 6,
+    "features": "features.csv",
+    "trim_min": 1,
+    "model": "LinearRegression",
+    "experiment_id": "lr_with_large_integer_value",
+    "description": "Using all features with a LinearRegression model."
+}
