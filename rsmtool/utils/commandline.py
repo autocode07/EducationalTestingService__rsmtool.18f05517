@@ -692,23 +692,46 @@ class ConfigurationGenerator:
         Defaults to ``False``.
     """
 
-    def __init__(self,
-                 context,
-                 as_string=False,
-                 suppress_warnings=False,
-                 use_subgroups=False):
-        self.context = context
-        self.use_subgroups = use_subgroups
-        self.suppress_warnings = suppress_warnings
-        self.as_string = as_string
-        self.logger = logging.getLogger(__name__)
+    def __init__(self, context, as_string=False, suppress_warnings=False,
+        use_subgroups=False):
+        """
+        Create a new ConfigurationGenerator instance for the given context.
 
-        # we need to save the first required and first optional field we will
-        # insert since we will use them as sign posts to insert comments later
-        self._required_fields = CHECK_FIELDS[self.context]['required']
-        self._optional_fields = sorted(CHECK_FIELDS[self.context]['optional'])
-        self._first_required_field = self._required_fields[0]
-        self._first_optional_field = self._optional_fields[0]
+        Parameters
+        ----------
+        context : str
+            Name of the command-line tool for which we are generating the
+            configuration file.
+        as_string : bool, optional
+            If ``True``, return a formatted and indented string representation
+            of the configuration, rather than a dictionary. Note that this only
+            affects the batch-mode generation. Interactive generation always
+            returns a string.
+            Defaults to ``False``.
+        suppress_warnings : bool, optional
+            If ``True``, do not generate any warnings for batch-mode generation.
+            Defaults to ``False``.
+        use_subgroups : bool, optional
+            If ``True``, include subgroup-related sections in the list of general sections
+            in the configuration file.
+            Defaults to ``False``.
+        """
+        self.context = context
+        self.as_string = as_string
+        self.suppress_warnings = suppress_warnings
+        self.use_subgroups = use_subgroups
+    
+        # Set up logger
+        self.logger = logging.getLogger(__name__)
+    
+        # Get the required and optional fields for this context
+        context_fields = CHECK_FIELDS.get(context, {})
+        self._required_fields = context_fields.get('required', [])
+        self._optional_fields = sorted(context_fields.get('optional', []))
+    
+        # Determine the first required and optional fields for comment insertion
+        self._first_required_field = self._required_fields[0] if self._required_fields else None
+        self._first_optional_field = self._optional_fields[0] if self._optional_fields else None
 
     def _convert_to_string(self,
                            config_object,

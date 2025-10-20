@@ -1,0 +1,400 @@
+diff --git a/_temp_patch_swesmith.diff b/_temp_patch_swesmith.diff
+new file mode 100644
+index 0000000..15b5e29
+--- /dev/null
++++ b/_temp_patch_swesmith.diff
+@@ -0,0 +1,394 @@
++diff --git a/_temp_patch_swesmith.diff b/_temp_patch_swesmith.diff
++new file mode 100644
++index 0000000..6b23c15
++--- /dev/null
+++++ b/_temp_patch_swesmith.diff
++@@ -0,0 +1,316 @@
+++diff --git a/_temp_patch_swesmith.diff b/_temp_patch_swesmith.diff
+++new file mode 100644
+++index 0000000..4e51df7
+++--- /dev/null
++++++ b/_temp_patch_swesmith.diff
+++@@ -0,0 +1,249 @@
++++diff --git a/_temp_patch_swesmith.diff b/_temp_patch_swesmith.diff
++++new file mode 100644
++++index 0000000..c66de73
++++--- /dev/null
+++++++ b/_temp_patch_swesmith.diff
++++@@ -0,0 +1,228 @@
+++++diff --git a/_temp_patch_swesmith.diff b/_temp_patch_swesmith.diff
+++++new file mode 100644
+++++index 0000000..0f60ac7
+++++--- /dev/null
++++++++ b/_temp_patch_swesmith.diff
+++++@@ -0,0 +1,196 @@
++++++diff --git a/_temp_patch_swesmith.diff b/_temp_patch_swesmith.diff
++++++new file mode 100644
++++++index 0000000..50c4384
++++++--- /dev/null
+++++++++ b/_temp_patch_swesmith.diff
++++++@@ -0,0 +1,114 @@
+++++++diff --git a/_temp_patch_swesmith.diff b/_temp_patch_swesmith.diff
+++++++new file mode 100644
+++++++index 0000000..1a4cb47
+++++++--- /dev/null
++++++++++ b/_temp_patch_swesmith.diff
+++++++@@ -0,0 +1,16 @@
++++++++diff --git a/rsmtool/preprocessor.py b/rsmtool/preprocessor.py
++++++++index 3b8cfed..c67bbce 100644
++++++++--- a/rsmtool/preprocessor.py
+++++++++++ b/rsmtool/preprocessor.py
++++++++@@ -2472,9 +2472,8 @@ class FeaturePreprocessor:
++++++++         elif context == 'rsmpredict':
++++++++             return self.process_data_rsmpredict(config_obj, data_container_obj)
++++++++         else:
++++++++-            raise ValueError("The `context` argument must be in the set: "
++++++++-                             "{'rsmtool', 'rsmeval', 'rsmpredict'}. "
++++++++-                             "You passed `{}`.".format(context))
+++++++++            raise ValueError("Invalid context '{}'. Context must be one of: "
+++++++++                             "'rsmtool', 'rsmeval', 'rsmpredict'".format(context))
++++++++ 
++++++++     def preprocess_new_data(self,
++++++++                             df_input,
+++++++diff --git a/rsmtool/analyzer.py b/rsmtool/analyzer.py
+++++++index dec2be3..959e35b 100644
+++++++--- a/rsmtool/analyzer.py
++++++++++ b/rsmtool/analyzer.py
+++++++@@ -768,8 +768,7 @@ class Analyzer:
+++++++         return metrics
+++++++ 
+++++++     @staticmethod
+++++++-    def compute_disattenuated_correlations(human_machine_corr,
+++++++-                                           human_human_corr):
++++++++    def compute_disattenuated_correlations(human_machine_corr, human_human_corr):
+++++++         """
+++++++         Compute the disattenuated correlations between human and machine scores.
+++++++         These are computed as the Pearson's correlation between the human score
+++++++@@ -791,27 +790,40 @@ class Analyzer:
+++++++             Data frame containing the HM correlation, HH correlation,
+++++++             and disattenuated correlation
+++++++         """
+++++++-
+++++++-        # if we only have a single value for human correlation and the index
+++++++-        # is not in human-machine values, we use the same HH value in all cases
+++++++-        if len(human_human_corr) == 1 and not human_human_corr.index[0] in human_machine_corr.index:
+++++++-            human_human_corr = pd.Series(human_human_corr.values.repeat(len(human_machine_corr)),
+++++++-                                         index=human_machine_corr.index)
+++++++-
+++++++-        # we now concatenate the two series on index
+++++++-        df_correlations = pd.concat([human_machine_corr, human_human_corr],
+++++++-                                    axis=1,
+++++++-                                    sort=True,
+++++++-                                    keys=['corr_HM', 'corr_HH'])
+++++++-
+++++++-        # if any of the HH correlations are negative, we will ignore these
+++++++-        # and treat them as Nones
+++++++-        with np.errstate(invalid='ignore'):
+++++++-            df_correlations['sqrt_HH'] = np.sqrt(df_correlations['corr_HH'])
+++++++-
+++++++-        df_correlations['corr_disattenuated'] = (df_correlations['corr_HM'] /
+++++++-                                                 df_correlations['sqrt_HH'])
+++++++-
++++++++        # Convert to Series if needed and align indices
++++++++        if isinstance(human_human_corr, pd.Series):
++++++++            if len(human_human_corr) == 1:
++++++++                # Single value case - broadcast to match human_machine_corr index
++++++++                hh_corr_aligned = pd.Series([human_human_corr.iloc[0]] * len(human_machine_corr),
++++++++                                          index=human_machine_corr.index)
++++++++            else:
++++++++                # Multiple values - use as is, assuming indices match
++++++++                hh_corr_aligned = human_human_corr.reindex(human_machine_corr.index)
++++++++        else:
++++++++            # Handle scalar case
++++++++            hh_corr_aligned = pd.Series([human_human_corr] * len(human_machine_corr),
++++++++                                      index=human_machine_corr.index)
++++++++    
++++++++        # Calculate disattenuated correlation
++++++++        # Handle cases where human_human_corr might be negative or zero
++++++++        disattenuated_corr = pd.Series(index=human_machine_corr.index, dtype=float)
++++++++    
++++++++        for idx in human_machine_corr.index:
++++++++            hm_corr = human_machine_corr[idx]
++++++++            hh_corr = hh_corr_aligned[idx]
++++++++        
++++++++            if pd.isna(hm_corr) or pd.isna(hh_corr) or hh_corr <= 0:
++++++++                disattenuated_corr[idx] = np.nan
++++++++            else:
++++++++                disattenuated_corr[idx] = hm_corr / np.sqrt(hh_corr)
++++++++    
++++++++        # Create output DataFrame
++++++++        df_correlations = pd.DataFrame({
++++++++            'HM_corr': human_machine_corr,
++++++++            'HH_corr': hh_corr_aligned,
++++++++            'disattenuated_corr': disattenuated_corr
++++++++        })
++++++++    
+++++++         return df_correlations
+++++++ 
+++++++     def compute_correlations_by_group(self,
+++++++diff --git a/rsmtool/preprocessor.py b/rsmtool/preprocessor.py
+++++++index 3b8cfed..c67bbce 100644
+++++++--- a/rsmtool/preprocessor.py
++++++++++ b/rsmtool/preprocessor.py
+++++++@@ -2472,9 +2472,8 @@ class FeaturePreprocessor:
+++++++         elif context == 'rsmpredict':
+++++++             return self.process_data_rsmpredict(config_obj, data_container_obj)
+++++++         else:
+++++++-            raise ValueError("The `context` argument must be in the set: "
+++++++-                             "{'rsmtool', 'rsmeval', 'rsmpredict'}. "
+++++++-                             "You passed `{}`.".format(context))
++++++++            raise ValueError("Invalid context '{}'. Context must be one of: "
++++++++                             "'rsmtool', 'rsmeval', 'rsmpredict'".format(context))
+++++++ 
+++++++     def preprocess_new_data(self,
+++++++                             df_input,
++++++diff --git a/rsmtool/modeler.py b/rsmtool/modeler.py
++++++index 385dc48..6a61dc9 100644
++++++--- a/rsmtool/modeler.py
+++++++++ b/rsmtool/modeler.py
++++++@@ -683,7 +683,8 @@ class Modeler:
++++++ 
++++++         return learner, fit, df_coef, used_features
++++++ 
++++++-    def train_lasso_fixed_lambda_then_non_negative_lr(self, df_train, feature_columns):
+++++++    def train_lasso_fixed_lambda_then_non_negative_lr(self, df_train,
+++++++        feature_columns):
++++++         """
++++++         Train `LassoFixedLambdaThenNNLR` (formerly empWtDropNegLasso) -
++++++         First do feature selection using lasso regression and positive only weights.
++++++@@ -708,7 +709,7 @@ class Modeler:
++++++         used_features : list
++++++             A list of features used in the final model.
++++++         """
++++++-        # train a Lasso Regression model with a preset lambda
+++++++        # First, do feature selection using lasso regression with positive only weights
++++++         p_lambda = sqrt(len(df_train) * log10(len(feature_columns)))
++++++ 
++++++         # create a SKLL FeatureSet instance from the given data frame
++++++@@ -725,9 +726,9 @@ class Modeler:
++++++         # get the feature names that have the non-zero coefficients
++++++         non_zero_features = list(l_lasso.model_params[0].keys())
++++++ 
++++++-        # now train an NNLS regression using these non-zero features
++++++-        # first add an intercept to the features manually
++++++-        X = df_train[feature_columns].values
+++++++        # Now fit NNLR on those selected features
+++++++        # add an intercept to the features manually
+++++++        X = df_train[non_zero_features].values
++++++         intercepts = np.ones((len(df_train), 1))
++++++         X_plus_intercept = np.concatenate([intercepts, X], axis=1)
++++++         y = df_train['sc1'].values
++++++@@ -744,30 +745,27 @@ class Modeler:
++++++             coefs, rnorm = nnls(X_plus_intercept, y)
++++++ 
++++++         # separate the intercept and feature coefficients
++++++-        # even though we do not use intercept in the code
++++++-        # we define it here for readability
++++++-        # intercept = coefs[0]
++++++         coefficients = coefs[1:].tolist()
++++++ 
++++++-        # get the non-zero features from this model
++++++-        non_zero_features = []
++++++-        for feature, coefficient in zip(feature_columns, coefficients):
+++++++        # get the non-zero features from this NNLS model
+++++++        final_non_zero_features = []
+++++++        for feature, coefficient in zip(non_zero_features, coefficients):
++++++             if coefficient != 0:
++++++-                non_zero_features.append(feature)
+++++++                final_non_zero_features.append(feature)
++++++ 
++++++-        # now train a new linear regression with just these non-zero features
++++++-        X = df_train[non_zero_features]
+++++++        # now train a new linear regression with just these final non-zero features
+++++++        X = df_train[final_non_zero_features]
++++++         X = sm.add_constant(X)
++++++         fit = sm.OLS(df_train['sc1'], X).fit()
++++++ 
++++++-        # convert this model's parameters into a data frame
+++++++        # convert this model's parameters to a data frame
++++++         df_coef = self.ols_coefficients_to_dataframe(fit.params)
++++++ 
++++++         # create fake SKLL learner with these coefficients
++++++         learner = self.create_fake_skll_learner(df_coef)
++++++ 
++++++-        # we used only the positive features
++++++-        used_features = non_zero_features
+++++++        # we used only the final non-zero features
+++++++        used_features = final_non_zero_features
++++++ 
++++++         return learner, fit, df_coef, used_features
++++++ 
+++++diff --git a/setup.py b/setup.py
+++++index b712a56..fbc9111 100644
+++++--- a/setup.py
++++++++ b/setup.py
+++++@@ -7,8 +7,19 @@ exec(compile(open('rsmtool/version.py').read(), 'rsmtool/version.py', 'exec'))
+++++ 
+++++ 
+++++ def readme():
+++++-    with open('README.rst') as f:
+++++-        return f.read()
++++++    """TODO: Implement this function"""
++++++    import os
++++++    
++++++    # Try common README file names in order of preference
++++++    readme_files = ['README.md', 'README.rst', 'README.txt', 'README']
++++++    
++++++    for readme_file in readme_files:
++++++        if os.path.exists(readme_file):
++++++            with open(readme_file, 'r', encoding='utf-8') as f:
++++++                return f.read()
++++++    
++++++    # If no README file is found, return empty string
++++++    return ""
+++++ 
+++++ 
+++++ def requirements():
++++diff --git a/rsmtool/preprocessor.py b/rsmtool/preprocessor.py
++++index 3b8cfed..85de716 100644
++++--- a/rsmtool/preprocessor.py
+++++++ b/rsmtool/preprocessor.py
++++@@ -2472,9 +2472,7 @@ class FeaturePreprocessor:
++++         elif context == 'rsmpredict':
++++             return self.process_data_rsmpredict(config_obj, data_container_obj)
++++         else:
++++-            raise ValueError("The `context` argument must be in the set: "
++++-                             "{'rsmtool', 'rsmeval', 'rsmpredict'}. "
++++-                             "You passed `{}`.".format(context))
+++++            raise ValueError(f"Invalid context '{context}'. Context must be one of {{'rsmtool', 'rsmeval', 'rsmpredict'}}")
++++ 
++++     def preprocess_new_data(self,
++++                             df_input,
+++diff --git a/rsmtool/analyzer.py b/rsmtool/analyzer.py
+++index dec2be3..03f1ae0 100644
+++--- a/rsmtool/analyzer.py
++++++ b/rsmtool/analyzer.py
+++@@ -768,8 +768,7 @@ class Analyzer:
+++         return metrics
+++ 
+++     @staticmethod
+++-    def compute_disattenuated_correlations(human_machine_corr,
+++-                                           human_human_corr):
++++    def compute_disattenuated_correlations(human_machine_corr, human_human_corr):
+++         """
+++         Compute the disattenuated correlations between human and machine scores.
+++         These are computed as the Pearson's correlation between the human score
+++@@ -791,27 +790,25 @@ class Analyzer:
+++             Data frame containing the HM correlation, HH correlation,
+++             and disattenuated correlation
+++         """
+++-
+++-        # if we only have a single value for human correlation and the index
+++-        # is not in human-machine values, we use the same HH value in all cases
+++-        if len(human_human_corr) == 1 and not human_human_corr.index[0] in human_machine_corr.index:
+++-            human_human_corr = pd.Series(human_human_corr.values.repeat(len(human_machine_corr)),
+++-                                         index=human_machine_corr.index)
+++-
+++-        # we now concatenate the two series on index
+++-        df_correlations = pd.concat([human_machine_corr, human_human_corr],
+++-                                    axis=1,
+++-                                    sort=True,
+++-                                    keys=['corr_HM', 'corr_HH'])
+++-
+++-        # if any of the HH correlations are negative, we will ignore these
+++-        # and treat them as Nones
+++-        with np.errstate(invalid='ignore'):
+++-            df_correlations['sqrt_HH'] = np.sqrt(df_correlations['corr_HH'])
+++-
+++-        df_correlations['corr_disattenuated'] = (df_correlations['corr_HM'] /
+++-                                                 df_correlations['sqrt_HH'])
+++-
++++        # Create a DataFrame to store the results
++++        df_correlations = pd.DataFrame()
++++    
++++        # Add the human-machine correlations
++++        df_correlations['HM_corr'] = human_machine_corr
++++    
++++        # Handle human-human correlations - might be a single value or series
++++        if len(human_human_corr) == 1:
++++            # If single value, broadcast it to match the human_machine_corr index
++++            df_correlations['HH_corr'] = human_human_corr.iloc[0]
++++        else:
++++            # If series with matching index, use it directly
++++            df_correlations['HH_corr'] = human_human_corr
++++    
++++        # Compute disattenuated correlations
++++        # Disattenuated correlation = HM_corr / sqrt(HH_corr)
++++        df_correlations['disattenuated_corr'] = (df_correlations['HM_corr'] / 
++++                                               np.sqrt(df_correlations['HH_corr']))
++++    
+++         return df_correlations
+++ 
+++     def compute_correlations_by_group(self,
++diff --git a/rsmtool/modeler.py b/rsmtool/modeler.py
++index 385dc48..f8f6533 100644
++--- a/rsmtool/modeler.py
+++++ b/rsmtool/modeler.py
++@@ -683,7 +683,8 @@ class Modeler:
++ 
++         return learner, fit, df_coef, used_features
++ 
++-    def train_lasso_fixed_lambda_then_non_negative_lr(self, df_train, feature_columns):
+++    def train_lasso_fixed_lambda_then_non_negative_lr(self, df_train,
+++        feature_columns):
++         """
++         Train `LassoFixedLambdaThenNNLR` (formerly empWtDropNegLasso) -
++         First do feature selection using lasso regression and positive only weights.
++@@ -708,7 +709,7 @@ class Modeler:
++         used_features : list
++             A list of features used in the final model.
++         """
++-        # train a Lasso Regression model with a preset lambda
+++        # First step: train a Lasso Regression model with this featureset with a preset lambda
++         p_lambda = sqrt(len(df_train) * log10(len(feature_columns)))
++ 
++         # create a SKLL FeatureSet instance from the given data frame
++@@ -723,11 +724,11 @@ class Modeler:
++         l_lasso.train(fs_train, grid_search=False)
++ 
++         # get the feature names that have the non-zero coefficients
++-        non_zero_features = list(l_lasso.model_params[0].keys())
+++        lasso_selected_features = list(l_lasso.model_params[0].keys())
++ 
++-        # now train an NNLS regression using these non-zero features
++-        # first add an intercept to the features manually
++-        X = df_train[feature_columns].values
+++        # Second step: apply NNLS on the Lasso-selected features
+++        # add an intercept to the features manually
+++        X = df_train[lasso_selected_features].values
++         intercepts = np.ones((len(df_train), 1))
++         X_plus_intercept = np.concatenate([intercepts, X], axis=1)
++         y = df_train['sc1'].values
++@@ -744,14 +745,11 @@ class Modeler:
++             coefs, rnorm = nnls(X_plus_intercept, y)
++ 
++         # separate the intercept and feature coefficients
++-        # even though we do not use intercept in the code
++-        # we define it here for readability
++-        # intercept = coefs[0]
++         coefficients = coefs[1:].tolist()
++ 
++-        # get the non-zero features from this model
+++        # get the non-zero features from this NNLS model
++         non_zero_features = []
++-        for feature, coefficient in zip(feature_columns, coefficients):
+++        for feature, coefficient in zip(lasso_selected_features, coefficients):
++             if coefficient != 0:
++                 non_zero_features.append(feature)
++ 
++@@ -760,13 +758,13 @@ class Modeler:
++         X = sm.add_constant(X)
++         fit = sm.OLS(df_train['sc1'], X).fit()
++ 
++-        # convert this model's parameters into a data frame
+++        # convert this model's parameters to a data frame
++         df_coef = self.ols_coefficients_to_dataframe(fit.params)
++ 
++         # create fake SKLL learner with these coefficients
++         learner = self.create_fake_skll_learner(df_coef)
++ 
++-        # we used only the positive features
+++        # we used only the non-zero features from the NNLS step
++         used_features = non_zero_features
++ 
++         return learner, fit, df_coef, used_features
